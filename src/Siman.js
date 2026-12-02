@@ -123,8 +123,8 @@ function Siman() {
         "تقاضا",
         "نام کالا",
         "تولید کننده",
-        "نام عرضه کننده",
-        "نام مشتری",
+        "عرضه کننده",
+        "مشتری",
         "محموله",
         "قیمت پایه", // مستقیماً از قیمت پایه استفاده می‌کنیم
       ];
@@ -244,15 +244,15 @@ else {
               "نسبت رقابت": "نسبت رقابت",
               "نام کالا": "بالاترین",
               "تولید کننده": "پایین‌ ترین",
-              "نام عرضه کننده": "پایین‌ ترین",
-              "نام مشتری": "متوسط",
+              "عرضه کننده": "پایین‌ ترین",
+              "مشتری": "متوسط",
               "قیمت پایه": "قیمت پایه",
               "سقف": "سقف پیشنهادی",
             });
 
             const product = String(firstRow["نام کالا"] || "").trim();
             let producer = String(firstRow["تولید کننده"] || "").trim();
-            const supplier = String(firstRow["نام عرضه کننده"] || "").trim();
+            const supplier = String(firstRow["عرضه کننده"] || "").trim();
             if (!producer) producer = supplier;
 
             const key = product + "|" + producer;
@@ -270,8 +270,8 @@ else {
                 "تقاضا": isNumeric(item.demand) ? Number(String(item.demand).replace(/,/g, "")) : "",
                 "نام کالا": isNumeric(item.high) ? Number(String(item.high).replace(/,/g, "")) : "",
                 "تولید کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
-                "نام عرضه کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
-                "نام مشتری": isNumeric(item.avg) ? Number(String(item.avg).replace(/,/g, "")) : "",
+                "عرضه کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
+                "مشتری": isNumeric(item.avg) ? Number(String(item.avg).replace(/,/g, "")) : "",
                 "قیمت پایه": isNumeric(item.base) ? Number(String(item.base).replace(/,/g, "")) : "",
                 "سقف": isNumeric(item.max) ? Number(String(item.max).replace(/,/g, "")) : "",
               });
@@ -476,8 +476,8 @@ else {
               "تقاضا",
               "نام کالا",
               "تولید کننده",
-              "نام عرضه کننده",
-              "نام مشتری",
+              "عرضه کننده",
+              "مشتری",
             ];
             if (numFmtCols.includes(colName)) {
               cell.numFmt = "#,##0";
@@ -591,7 +591,7 @@ else {
         "نسبت رقابت",
         "نام کالا",
         "تولید کننده",
-        "نام عرضه کننده",
+        "عرضه کننده",
         "قیمت پایه",
         "تاریخ معامله",
       ];

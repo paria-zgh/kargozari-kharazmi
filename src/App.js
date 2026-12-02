@@ -6,11 +6,11 @@ import AmarEnergy from "./AmarEnergy";
 import "./App.css";
 import logo from "./Assets/logo.jpg";
 import Smain from "./Smain";
-
 import Siman from "./Siman";
 import { Petro } from "./Petro";
 import MazadEnerji from "./MazadEnerji";
-
+import Simanbrokerr from "./Simanbrokerr";
+import { Petrobroker } from "./Petrobroker";
 export default function App() {
   const [activeMarket, setActiveMarket] = useState(null);
   const [mode, setMode] = useState(null);
@@ -136,7 +136,14 @@ export default function App() {
                     اکسل پتروشیمی
                   </button>
                 </div>
-
+                <div className="col-md-3 col-6">
+                  <button
+                    className={`sub-btn ${excelType === "petrobroker" ? "active" : ""}`}
+                    onClick={() => setExcelType("petrobroker")}
+                  >
+                   بروکر اکسل پتروشیمی
+                  </button>
+                </div>
                 <div className="col-md-3 col-6">
                   <button
                     className={`sub-btn ${excelType === "siman" ? "active" : ""}`}
@@ -145,7 +152,16 @@ export default function App() {
                     اکسل سیمان
                   </button>
                 </div>
+                <div className="col-md-3 col-6">
+                  <button
+                    className={`sub-btn ${excelType === "simanbroker" ? "active" : ""}`}
+                    onClick={() => setExcelType("simanbroker")}
+                  >
+                   بروکر اکسل سیمان
+                  </button>
+                </div>
               </div>
+              
             )}
 
             {(mode || excelType) && (
@@ -154,7 +170,12 @@ export default function App() {
                 {mode === "smain" && <Smain />}
                 {mode === "amar" && <Amar />}
                 {excelType === "petro" && <Petro />}
+                {excelType === "petrobroker" && <Petrobroker />}
+
                 {excelType === "siman" && <Siman />}
+                {excelType === "simanbroker" && <Simanbrokerr />}
+
+
                 
               </div>
             )}

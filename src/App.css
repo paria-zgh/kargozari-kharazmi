@@ -1,105 +1,272 @@
+@import url("https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css");
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
 .app-root {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: #f4f6f9;
+  display: flex;
+  flex-direction: column;
 }
 
+/* ===== Header ===== */
 .app-header {
-  background: linear-gradient(135deg, #162f4a, #1f4e79, #2b6aa3);
+  background: linear-gradient(135deg, #0d2238 0%, #16365c 50%, #1f4e79 100%);
   color: #fff;
-  padding: 10px 20px;
+  padding: 14px 28px;
+  box-shadow: 0 4px 15px rgba(13, 34, 56, 0.2);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
 }
-
-
 
 .header-inline {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 16px;
+  max-width: 1300px;
+  margin: 0 auto;
 }
 
 .app-logo {
-  height: 60px;
-  border-radius: 8px;
+  height: 58px;
+  width: auto;
+  border-radius: 10px;
   object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  background: #fff;
+  padding: 2px;
+}
+
+.header-inline h2 {
+  margin: 0 0 4px 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
 }
 
 .header-subtitle {
-  font-size: 18px;
-  color: #e0e0e0;
+  font-size: 13px;
+  color: #c9d7e4;
   margin: 0;
+  font-weight: 400;
 }
 
-/* فاصله بدنه از بالا */
+/* ===== بدنه اصلی ===== */
 .main-container {
-  margin-top: 30px;
+  margin-top: 32px;
+  margin-bottom: 40px;
+  max-width: 1250px;
 }
 
-/* دکمه‌های اصلی بورس کالا/انرژی */
+/* ===== کارت‌های انتخاب بازار اصلی ===== */
+.main-buttons-row {
+  margin-top: 20px;
+}
+
 .select-main-card {
   background: #ffffff;
-  border-radius: 12px;
-  padding: 25px 15px;
+  border-radius: 16px;
+  padding: 38px 20px;
   text-align: center;
   cursor: pointer;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-  transition: all 0.15s ease;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.select-main-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #1f4e79;
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
 .select-main-card h3 {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a2a3a;
+  transition: color 0.2s ease;
 }
 
 .select-main-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
-  background: #f0f7ff;
+  transform: translateY(-5px);
+  box-shadow: 0 12px 28px rgba(31, 78, 121, 0.14);
+  border-color: #bcd4ec;
+  background: #fafcff;
 }
 
-.select-main-card.active {
-  border: 2px solid #1f4e79;
+.select-main-card:hover::before {
+  opacity: 1;
 }
 
-.energy-main {
+.select-main-card:hover h3 {
+  color: #1f4e79;
+}
+
+.select-main-card.energy-main::before {
+  background: #2b7a78;
+}
+
+.select-main-card.energy-main:hover h3 {
+  color: #2b7a78;
+}
+
+/* ===== باکس عنوان بازار انتخابی ===== */
+.top-title-box {
   background: #ffffff;
+  border-radius: 12px;
+  padding: 12px 24px;
+  margin-bottom: 24px;
+  border-right: 5px solid #1f4e79;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-/* زیر دکمه‌ها */
+.top-title-box h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a2a3a;
+}
+
+/* ===== دکمه‌های زیرمنو (Sub Buttons) ===== */
 .sub-buttons-row {
-  text-align: center;
+  margin-bottom: 20px;
 }
 
 .sub-btn {
   width: 100%;
-  padding: 12px 10px;
+  padding: 12px 14px;
   border-radius: 10px;
-  border: none;
-  background: #1f4e79;
-  color: #fff;
+  border: 1px solid transparent;
+  background: #ffffff;
+  color: #1e3a5f;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  border: 1px solid #d9e2ec;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
 }
 
 .sub-btn:hover {
-  background: #163a5a;
+  background: #f0f5fa;
+  border-color: #1f4e79;
+  color: #16365c;
+  transform: translateY(-1px);
 }
 
 .sub-btn.active {
-  background: #0d2640;
+  background: #1f4e79;
+  color: #ffffff;
+  border-color: #1f4e79;
+  box-shadow: 0 4px 12px rgba(31, 78, 121, 0.3);
 }
 
-/* کارت محتوا */
+/* دکمه‌های زیرمنوی اکسل (سطح دوم) */
+.sub-btn[class*="excel"] {
+  font-size: 13.5px;
+}
+
+/* ===== کارت نمایش محتوا ===== */
 .content-card {
   background: #ffffff;
-  border-radius: 12px;
-  padding: 15px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e7ecf2;
+  margin-top: 20px;
   margin-bottom: 30px;
+  animation: fadeIn 0.25s ease-in-out;
 }
 
+/* ===== دکمه بازگشت پایین صفحه ===== */
+.back-bottom {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+  margin-bottom: 20px;
+}
 
+.back-btn {
+  background: #e2e8f0;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  max-width: 200px;
+  box-shadow: none;
+  font-weight: 600;
+}
 
+.back-btn:hover {
+  background: #d1d9e2;
+  color: #1e293b;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
 
+/* انیمیشن باز شدن محتوا */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+/* ===== واکنش‌گرایی برای صفحات کوچک و تبلت ===== */
+@media (max-width: 768px) {
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .header-inline h2 {
+    font-size: 17px;
+  }
+
+  .header-subtitle {
+    font-size: 12px;
+  }
+
+  .app-logo {
+    height: 48px;
+  }
+
+  .select-main-card {
+    padding: 26px 15px;
+  }
+
+  .select-main-card h3 {
+    font-size: 19px;
+  }
+
+  .sub-btn {
+    font-size: 12.5px;
+    padding: 10px 6px;
+    min-height: 44px;
+  }
+
+  .content-card {
+    padding: 14px;
+  }
+}
