@@ -42,10 +42,10 @@ function Siman() {
   const normalizeKey = (str) => {
     if (!str) return "";
     return String(str)
-      .replace(/[\s\u00a0\u200c\u200d\u200e\u200f]+/g, "") // حذف تمام فاصله‌ها، نیم‌فاصله، فاصله نشکن
-      .replace(/ي/g, "ی") // یکسان‌سازی ی عربی
-      .replace(/ك/g, "ک") // یکسان‌سازی ک عربی
-      .replace(/[()（）[\]]/g, "") // حذف پرانتزها
+      .replace(/[\s\u00a0\u200c\u200d\u200e\u200f]+/g, "")
+      .replace(/ي/g, "ی")
+      .replace(/ك/g, "ک")
+      .replace(/[()（）[\]]/g, "")
       .trim();
   };
 
@@ -53,7 +53,6 @@ function Siman() {
     const norm = normalizeKey(key);
     return norm.includes("قیمتفروشنده") || norm.includes("قیمتپایه");
   };
-
 
   const findColumnKey = (rows, predicate) => {
     for (const r of rows) {
@@ -81,14 +80,14 @@ function Siman() {
         const code = String(row["کد عرضه"] || "").trim();
         if (code) {
           df1Map[code] = row;
-          // برای اطمینان از تطابق عددی
           const numericCode = code.replace(/\D/g, "");
           if (numericCode) df1Map[numericCode] = row;
         }
       });
 
-      const order = [...new Set(df1.map((row) => String(row["کد عرضه"])))]
-        .filter((x) => x && x !== "undefined");
+      const order = [...new Set(df1.map((row) => String(row["کد عرضه"])))].filter(
+        (x) => x && x !== "undefined"
+      );
 
       const df1HasOfferQty = df1.some((r) =>
         Object.prototype.hasOwnProperty.call(r, "مقدار عرضه")
@@ -97,7 +96,6 @@ function Siman() {
         Object.prototype.hasOwnProperty.call(r, "مقدار تقاضا")
       );
 
-      // تشخیص ستون قیمت فروشنده در فایل اول (حتی با فاصله یا فونت متفاوت)
       const df1SellerPriceKey = findColumnKey(df1, isSellerPriceCol);
       const df1HasSellerPrice = Boolean(df1SellerPriceKey);
 
@@ -115,7 +113,6 @@ function Siman() {
         df2Map[finalKey].push(r);
       });
 
-      // تشخیص ستون قیمت فروشنده در فایل دوم در صورت وجود
       const df2SellerPriceKey = findColumnKey(df2, isSellerPriceCol);
 
       const keepColumns = [
@@ -125,8 +122,8 @@ function Siman() {
         "تولید کننده",
         "عرضه کننده",
         "مشتری",
-        "محموله",
-        "قیمت پایه", // مستقیماً از قیمت پایه استفاده می‌کنیم
+       "مقدار",
+        "قیمت پایه",
       ];
 
       const sampleRowDf2 = df2[0] || {};
@@ -148,7 +145,6 @@ function Siman() {
       const df3Map = {};
       df3.forEach((row) => {
         const contractType = String(row["نوع قرارداد"] || "").trim();
-
         if (contractType === "نقدی (مچینگ)") return;
 
         const product = String(row["نام کالا"] || "").trim();
@@ -215,9 +211,13 @@ function Siman() {
               const p1 = df1SellerPriceKey && row1 ? row1[df1SellerPriceKey] : undefined;
               const p2 = df2SellerPriceKey ? row[df2SellerPriceKey] : undefined;
 
-              val = (p1 !== undefined && p1 !== "") ? p1 : ((p2 !== undefined && p2 !== "") ? p2 : "");
-            }
-else {
+              val =
+                p1 !== undefined && p1 !== ""
+                  ? p1
+                  : p2 !== undefined && p2 !== ""
+                  ? p2
+                  : "";
+            } else {
               val = row[col] ?? "";
             }
 
@@ -237,6 +237,7 @@ else {
           const supply = Number(firstRow["عرضه"] ?? 0);
 
           if (!isNaN(demand) && !isNaN(supply) && demand > supply) {
+            // سرستون بخش آمار معاملات: نام ستون محموله به «درصد رقابت» تبدیل می‌شود
             result.push({
               "تاریخ معامله": "تاریخ معامله",
               "عرضه": "عرضه",
@@ -246,6 +247,7 @@ else {
               "تولید کننده": "پایین‌ ترین",
               "عرضه کننده": "پایین‌ ترین",
               "مشتری": "متوسط",
+              "محموله": "درصد رقابت",
               "قیمت پایه": "قیمت پایه",
               "سقف": "سقف پیشنهادی",
             });
@@ -272,6 +274,7 @@ else {
                 "تولید کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
                 "عرضه کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
                 "مشتری": isNumeric(item.avg) ? Number(String(item.avg).replace(/,/g, "")) : "",
+                "محموله": "", // مقداردهی در هنگام درج با فرمول
                 "قیمت پایه": isNumeric(item.base) ? Number(String(item.base).replace(/,/g, "")) : "",
                 "سقف": isNumeric(item.max) ? Number(String(item.max).replace(/,/g, "")) : "",
               });
@@ -303,7 +306,7 @@ else {
       ];
 
       const extraCols = ["سقف"];
-      const renamedCols = availableCols; // نیازی به رینیم مجدد نیست
+      const renamedCols = availableCols;
 
       const allCols = [
         "تاریخ معامله",
@@ -323,6 +326,10 @@ else {
       }
 
       sheet.addRow(allCols);
+
+      const cargoColIndex = allCols.indexOf("محموله") + 1;
+      const customerColIndex = allCols.indexOf("مشتری") + 1;
+      const basePriceColIndex = allCols.indexOf("قیمت پایه") + 1;
 
       result.forEach((row) => {
         if (row["__blank__"]) {
@@ -357,6 +364,20 @@ else {
           const offerVal = row["عرضه"];
           const demandVal = row["تقاضا"];
           const diffCol = allCols.indexOf("نسبت رقابت") + 1;
+
+          // تشخیص ردیف‌های آماری (جایی که ستون نام کالا مقدار عددیِ بالاترین است)
+          const isStatsDataRow = isNumeric(row["نام کالا"]) && row["تاریخ معامله"] !== "تاریخ معامله";
+
+          if (isStatsDataRow && cargoColIndex > 0 && customerColIndex > 0 && basePriceColIndex > 0) {
+            const avgColLetter = getExcelColumn(customerColIndex);
+            const baseColLetter = getExcelColumn(basePriceColIndex);
+
+            const cargoCell = newRow.getCell(cargoColIndex);
+            cargoCell.value = {
+              formula: `IFERROR((${avgColLetter}${rowNumber}-${baseColLetter}${rowNumber})/${baseColLetter}${rowNumber},0)`,
+            };
+            cargoCell.numFmt = "0.00%";
+          }
 
           const prevRow = sheet.getRow(rowNumber - 1);
           const prevOffer = prevRow ? prevRow.getCell(allCols.indexOf("عرضه") + 1).value : null;
@@ -484,6 +505,11 @@ else {
             }
           }
 
+          // فرمت سلول‌های درصد رقابت در سطرهای آماری دست‌نخورده باقی بماند
+          if (isStatsRow && colName === "محموله") {
+            cell.numFmt = "0.00%";
+          }
+
           if (isHeaderLikeRow) {
             cell.fill = {
               type: "pattern",
@@ -568,6 +594,10 @@ else {
       const ratioIdx = allCols.indexOf("نسبت رقابت") + 1;
       if (ratioIdx > 0) {
         sheet.getColumn(ratioIdx).width = 15;
+      }
+
+      if (cargoColIndex > 0) {
+        sheet.getColumn(cargoColIndex).width = 14;
       }
 
       [
@@ -710,7 +740,7 @@ else {
 
       <div className="file-input">
         <label htmlFor="file1" className="custom-file-btn">
-        tts بارگزاری شود 
+          tts بارگزاری شود
         </label>
         <input
           id="file1"
