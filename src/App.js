@@ -3,6 +3,7 @@ import Main from "./Main";
 import Enerzhi from "./Enerzhi";
 import Amar from "./Amar";
 import AmarEnergy from "./AmarEnergy";
+import Simann from "./Simann";
 import "./App.css";
 import logo from "./Assets/logo.jpg";
 import Smain from "./Smain";
@@ -154,6 +155,14 @@ export default function App() {
                 </div>
                 <div className="col-md-3 col-6">
                   <button
+                    className={`sub-btn ${excelType === "simann" ? "active" : ""}`}
+                    onClick={() => setExcelType("simann")}
+                  >
+                   2 اکسل سیمان
+                  </button>
+                </div>
+                <div className="col-md-3 col-6">
+                  <button
                     className={`sub-btn ${excelType === "simanbroker" ? "active" : ""}`}
                     onClick={() => setExcelType("simanbroker")}
                   >
@@ -173,6 +182,8 @@ export default function App() {
                 {excelType === "petrobroker" && <Petrobroker />}
 
                 {excelType === "siman" && <Siman />}
+                {excelType === "simann" && <Simann />}
+
                 {excelType === "simanbroker" && <Simanbrokerr />}
 
 
