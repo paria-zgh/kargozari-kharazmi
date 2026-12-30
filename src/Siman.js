@@ -42,7 +42,7 @@ function Siman() {
   const normalizeKey = (str) => {
     if (!str) return "";
     return String(str)
-      .replace(/[\s\u00a0\u200c\u200d\u200e\u200f]+/g, "")
+      .replace(/[\s ​‌‍‎‏]+/g, "")
       .replace(/ي/g, "ی")
       .replace(/ك/g, "ک")
       .replace(/[()（）[\]]/g, "")
@@ -73,39 +73,29 @@ function Siman() {
   //----------------------------------------------------
   // مدل رگرسیون وزنی (WLS) - وزن بر اساس نزدیکی نسبت رقابت و تاریخ
   //----------------------------------------------------
-  // پارامترهای تنظیمی وزن‌دهی
   const WLS_CONFIG = {
-    ratioAlpha: 2.0,    // شدت وزن‌دهی بر اساس فاصله نسبت رقابت (بزرگ‌تر = حساس‌تر)
-    timeLambda: 0.005,  // شدت وزن‌دهی زمانی (بزرگ‌تر = افت سریع‌تر با قدیمی‌تر بودن)
-    minWeight: 0.01,    // حداقل وزن (جلوگیری از حذف کامل نقاط قدیمی)
-    ratioBandwidth: 1.0 // پهنای باند نسبت رقابت برای نرمال‌سازی فاصله
+    ratioAlpha: 2.0,
+    timeLambda: 0.005,
+    minWeight: 0.01,
+    ratioBandwidth: 1.0
   };
 
-  // محاسبه فاصله زمانی به روز (تاریخ معامله تا امروز)
   const daysDiff = (dateStr) => {
-    if (!dateStr) return 365; // پیش‌فرض یک سال برای نقاط بدون تاریخ
+    if (!dateStr) return 365;
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return 365;
     const today = new Date();
     return Math.max(0, Math.round((today - d) / (1000 * 60 * 60 * 24)));
   };
 
-  // تابع وزن ترکیبی: نزدیکی نسبت رقابت + نزدیکی زمانی
   const computeWeight = (point, referenceRatio, referenceDate) => {
-    // وزن بر اساس فاصله نسبت رقابت از نسبت امروز (هسته گاوسی)
     const ratioDist = Math.abs(point.x - referenceRatio) / WLS_CONFIG.ratioBandwidth;
     const wRatio = Math.exp(-WLS_CONFIG.ratioAlpha * ratioDist * ratioDist);
-
-    // وزن بر اساس فاصله زمانی (افت نمایی)
     const dd = point.daysFromToday !== undefined ? point.daysFromToday : daysDiff(point.date);
     const wTime = Math.exp(-WLS_CONFIG.timeLambda * dd);
-
-    // وزن نهایی = حاصل‌ضرب دو وزن (حداقل وزن تضمین شده)
     return Math.max(WLS_CONFIG.minWeight, wRatio * wTime);
   };
 
-  // رگرسیون حداقل مربعات وزنی (WLS)
-  // نقاط باید شامل x, y, و اطلاعات date/ratio برای وزن‌دهی باشند
   const weightedLinearRegression = (points, referenceRatio, referenceDate) => {
     if (!points || points.length < 2) {
       return {
@@ -116,12 +106,10 @@ function Siman() {
       };
     }
 
-    // اگر نسبت مرجع داده نشده، از میانگین نقاط استفاده کن
     const refRatio = referenceRatio !== undefined && referenceRatio !== null
       ? referenceRatio
       : points.reduce((s, p) => s + p.x, 0) / points.length;
 
-    // محاسبه وزن هر نقطه
     const weighted = points.map((p) => ({
       ...p,
       w: computeWeight(p, refRatio, referenceDate)
@@ -135,14 +123,12 @@ function Siman() {
 
     const denom = Sw * Swxx - Swx * Swx;
     if (Math.abs(denom) < 1e-12) {
-      // اگر مخرج صفر شد، به OLS ساده برگرد
-      return weightedLinearRegression(points); // backward compatible: no weights
+      return weightedLinearRegression(points);
     }
 
     const a = (Sw * Swxy - Swx * Swy) / denom;
     const b = (Swy - a * Swx) / Sw;
 
-    // محاسبه خطای باقی‌مانده وزنی برای سنجش کیفیت مدل
     const weightedResiduals = weighted.map((p) => ({
       ...p,
       residual: p.y - (a * p.x + b)
@@ -154,7 +140,6 @@ function Siman() {
     return { a, b, n: points.length, rmse, method: "WLS", weights: weighted.map(p => p.w) };
   };
 
-  // نگه‌داری نسخه OLS برای مقایسه/پشتیبان
   const linearRegressionOLS = (points) => {
     if (!points || points.length < 2) {
       return { a: 0, b: points && points.length ? points[0].y : 0, n: points ? points.length : 0 };
@@ -281,10 +266,24 @@ function Siman() {
               max: row["سقف قیمت"],
               offer: row["حجم عرضه"],
               demand: row["تقاضا"],
+              settlement: row["نوع تسویه"], // <-- از فایل سوم
             });
           }
         });
       });
+
+      // نوع تسویه کالا از آمار معاملات فایل سوم
+      const getSettlement = (product, producer, supplier) => {
+        const keys = [
+          product + "|" + producer,
+          product + "|" + supplier,
+        ];
+        for (const k of keys) {
+          const list = df3Map[k];
+          if (list && list.length) return list[0].settlement ?? "";
+        }
+        return "";
+      };
 
       //-----------------------------------------
       // آموزش مدل: نسبت رقابت -> درصد رقابت (از فایل سوم)
@@ -324,15 +323,12 @@ function Siman() {
         });
       });
 
-      // مدل‌ها به صورت static ذخیره نمیشوند چون وزن به نسبت روز جاری وابسته است
-      // به جای آن، نقاط خام را نگه داریم و در زمان پیش‌بینی WLS را اجرا کنیم
       const rawPointsByKey = {};
       Object.keys(modelPointsByKey).forEach((k) => {
         rawPointsByKey[k] = modelPointsByKey[k];
       });
 
       const getModelFor = (product, producer, supplier, ratioToday) => {
-        // اولویت با مدل محصول+تولیدکننده، بعد محصول+عرضه‌کننده، بعد مدل کلی
         const candidates = [
           rawPointsByKey[product + "|" + (producer || supplier || "")],
           rawPointsByKey[product + "|" + supplier],
@@ -343,11 +339,9 @@ function Siman() {
             return weightedLinearRegression(pts, ratioToday);
           }
         }
-        // اگر هیچ‌کدام کافی نبود، از مدل کلی با WLS استفاده کن
         if (globalPoints.length >= 2) {
           return weightedLinearRegression(globalPoints, ratioToday);
         }
-        // fallback: OLS ساده
         if (globalPoints.length > 0) {
           return linearRegressionOLS(globalPoints);
         }
@@ -372,6 +366,13 @@ function Siman() {
           }
 
           filtered["تاریخ معامله"] = tradeDate;
+
+          // نوع تسویه از فایل سوم (آمار معاملات)
+          filtered["نوع تسویه"] = getSettlement(
+            String(row["نام کالا"] || "").trim(),
+            String(row["تولید کننده"] || "").trim(),
+            String(row["عرضه کننده"] || "").trim()
+          );
 
           availableCols.forEach((col) => {
             let val = "";
@@ -413,7 +414,6 @@ function Siman() {
           const demand = Number(firstRow["تقاضا"] ?? 0);
           const supply = Number(firstRow["عرضه"] ?? 0);
 
-          // پیش‌بینی قیمت پیشنهادی روز جاری -> در سلول «سقف پیشنهادی» در ردیف آبی آمار
           let suggestedPriceToday = "";
           let predictedPercentToday = 0;
           const basePriceToday = toNumber(firstRow["قیمت پایه"]);
@@ -423,7 +423,7 @@ function Siman() {
               String(firstRow["نام کالا"] || "").trim(),
               String(firstRow["تولید کننده"] || "").trim(),
               String(firstRow["عرضه کننده"] || "").trim(),
-              ratioToday  // <-- نسبت رقابت امروز برای وزن‌دهی WLS
+              ratioToday
             );
             predictedPercentToday =
               ratioToday <= 1 ? 0 : Math.max(0, modelToday.a * ratioToday + modelToday.b);
@@ -436,19 +436,19 @@ function Siman() {
             .replace(/(\.\d)0$/, "$1")}%`;
 
           if (!isNaN(demand) && !isNaN(supply) && demand > supply) {
-            // سرستون بخش آمار معاملات: نام ستون محموله به «درصد رقابت» تبدیل می‌شود
             result.push({
               "تاریخ معامله": "تاریخ معامله",
               "عرضه": "عرضه",
               "تقاضا": "تقاضا",
               "نسبت رقابت": "نسبت رقابت",
+              "نوع تسویه": "نوع تسویه",
               "نام کالا": "بالاترین",
               "تولید کننده": "پایین‌ ترین",
               "عرضه کننده": "پایین‌ ترین",
               "مشتری": "متوسط",
               "مقدار": "درصد رقابت",
               "قیمت پایه": "قیمت پایه",
-              "سقف": suggestedPriceToday, // قیمت پیش‌بینی‌شده در سلول سقف پیشنهادیِ ردیف آبی
+              "سقف": suggestedPriceToday,
             });
 
             const product = String(firstRow["نام کالا"] || "").trim();
@@ -469,11 +469,12 @@ function Siman() {
                 "تاریخ معامله": item.date,
                 "عرضه": isNumeric(item.offer) ? Number(String(item.offer).replace(/,/g, "")) : "",
                 "تقاضا": isNumeric(item.demand) ? Number(String(item.demand).replace(/,/g, "")) : "",
+                "نوع تسویه": item.settlement ?? "",
                 "نام کالا": isNumeric(item.high) ? Number(String(item.high).replace(/,/g, "")) : "",
                 "تولید کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
                 "عرضه کننده": isNumeric(item.low) ? Number(String(item.low).replace(/,/g, "")) : "",
                 "مشتری": isNumeric(item.avg) ? Number(String(item.avg).replace(/,/g, "")) : "",
-                "مقدار": "", // مقداردهی در هنگام درج با فرمول
+                "مقدار": "",
                 "قیمت پایه": isNumeric(item.base) ? Number(String(item.base).replace(/,/g, "")) : "",
                 "سقف": isNumeric(item.max) ? Number(String(item.max).replace(/,/g, "")) : "",
                 "قیمت1": index === 0 ? predictedPercentText : "",
@@ -518,6 +519,12 @@ function Siman() {
       const demandIndex = allCols.indexOf("تقاضا");
       if (demandIndex !== -1) {
         allCols.splice(demandIndex + 1, 0, "نسبت رقابت");
+      }
+
+      // ستون نوع تسویه بلافاصله بعد از نسبت رقابت (از فایل سوم)
+      const ratioIndex = allCols.indexOf("نسبت رقابت");
+      if (ratioIndex !== -1) {
+        allCols.splice(ratioIndex + 1, 0, "نوع تسویه");
       }
 
       const ratioColIndex = allCols.indexOf("نسبت رقابت") + 1;
@@ -565,7 +572,6 @@ function Siman() {
           const demandVal = row["تقاضا"];
           const diffCol = allCols.indexOf("نسبت رقابت") + 1;
 
-          // تشخیص ردیف‌های آماری (جایی که ستون نام کالا مقدار عددیِ بالاترین است)
           const isStatsDataRow = isNumeric(row["نام کالا"]) && row["تاریخ معامله"] !== "تاریخ معامله";
 
           if (isStatsDataRow && cargoColIndex > 0 && customerColIndex > 0 && basePriceColIndex > 0) {
@@ -705,7 +711,6 @@ function Siman() {
             }
           }
 
-          // فرمت سلول‌های درصد رقابت در سطرهای آماری دست‌نخورده باقی بماند
           if (isStatsRow && colName === "مقدار") {
             cell.numFmt = "0.00%";
           }
@@ -800,6 +805,11 @@ function Siman() {
         sheet.getColumn(ratioIdx).width = 15;
       }
 
+      const settlementIdx = allCols.indexOf("نوع تسویه") + 1;
+      if (settlementIdx > 0) {
+        sheet.getColumn(settlementIdx).width = 15;
+      }
+
       if (cargoColIndex > 0) {
         sheet.getColumn(cargoColIndex).width = 14;
       }
@@ -823,6 +833,7 @@ function Siman() {
         "عرضه",
         "تقاضا",
         "نسبت رقابت",
+        "نوع تسویه",
         "نام کالا",
         "تولید کننده",
         "عرضه کننده",

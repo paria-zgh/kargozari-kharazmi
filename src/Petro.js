@@ -7,11 +7,13 @@ import "./App.css";
 export const Petro=()=>{
   const [file1, setFile1] = useState(null);
   const [file2, setFile2] = useState(null);
+  const [file3, setFile3] = useState(null);
   const [loading, setLoading] = useState(false);
   const [alertMsg, setAlertMsg] = useState("");
 
   const handleFile1 = (e) => setFile1(e.target.files[0]);
   const handleFile2 = (e) => setFile2(e.target.files[0]);
+  const handleFile3 = (e) => setFile3(e.target.files[0]);
 
   const showAlert = (msg) => {
     setAlertMsg(msg);
@@ -111,13 +113,43 @@ export const Petro=()=>{
         df2Map[key].push(r);
       });
 
+      // ===== فایل سوم: نوع تسویه بر اساس کد عرضه (اختیاری) =====
+      let df3SettlementKey = null;
+      let df3HasSettlement = false;
+      const df3Map = {};
+
+      if (file3) {
+        const data3 = await file3.arrayBuffer();
+        const wb3 = XLSX.read(data3, { type: "array" });
+        const ws3 = wb3.Sheets[wb3.SheetNames[0]];
+        const df3 = XLSX.utils.sheet_to_json(ws3);
+
+        const df3OfferCodeKey = findColumnKey(df3, (k) => {
+          const n = normalizeKey(k);
+          return n.includes("کدعرضه");
+        });
+        df3SettlementKey = findColumnKey(df3, (k) => {
+          const n = normalizeKey(k);
+          return n.includes("نوعتسویه");
+        });
+        df3HasSettlement = !!df3SettlementKey;
+
+        if (df3OfferCodeKey) {
+          df3.forEach((r) => {
+            const key = normalizeOfferCode(r[df3OfferCodeKey]);
+            if (key && !df3Map[key]) df3Map[key] = r;
+          });
+        }
+      }
+
       const keepColumns = [
         "عرضه",
         "تقاضا",
         "نام کالا",
         "تولید کننده",
         "عرضه کننده",
-        "قیمت فروشنده (ریال)",
+        "قیمت فروشنده (ریال)",
+        "نوع تسویه",
         "مشتری",
         "مقدار",
 
@@ -126,9 +158,10 @@ export const Petro=()=>{
 
       const sampleRowDf2 = df2[0] || {};
       const availableCols = keepColumns.filter((col) => {
-        if (col === "قیمت فروشنده (ریال)" && df1HasSellerPrice) return true;
+        if (col === "قیمت فروشنده (ریال)" && df1HasSellerPrice) return true;
         if (col === "عرضه" && df1HasOfferQty) return true;
         if (col === "تقاضا" && df1HasDemandQty) return true;
+        if (col === "نوع تسویه" && df3HasSettlement) return true;
         return Object.prototype.hasOwnProperty.call(sampleRowDf2, col);
       });
 
@@ -144,17 +177,19 @@ export const Petro=()=>{
               val = df1Map[code]?.["مقدار عرضه"] ?? row[col] ?? "";
             } else if (col === "تقاضا" && df1HasDemandQty) {
               val = df1Map[code]?.["مقدار تقاضا"] ?? row[col] ?? "";
-            } else if (col === "قیمت فروشنده (ریال)" && df1HasSellerPrice) {
+            } else if (col === "قیمت فروشنده (ریال)" && df1HasSellerPrice) {
               // code اینجا همان کلید order است و نرمال شده
               const p1 = df1SellerPriceKey ? df1Map[code]?.[df1SellerPriceKey] : undefined;
               const p2 = df2SellerPriceKey ? row[df2SellerPriceKey] : undefined;
               val = (p1 ?? p2 ?? "");
+            } else if (col === "نوع تسویه") {
+              val = df3Map[code]?.[df3SettlementKey] ?? "";
             } else {
 
               val = row[col] ?? "";
             }
 
-            const outputCol = col === "قیمت فروشنده (ریال)" ? "قیمت پایه" : col;
+            const outputCol = col === "قیمت فروشنده (ریال)" ? "قیمت پایه" : col;
 
             filtered[outputCol] = isNumeric(val)
               ? Number(String(val).replace(/,/g, ""))
@@ -187,7 +222,7 @@ export const Petro=()=>{
       const extraCols = ["سقف"];
 
       const renamedCols = availableCols.map(c =>
-        c === "قیمت فروشنده (ریال)" ? "قیمت پایه" : c
+        c === "قیمت فروشنده (ریال)" ? "قیمت پایه" : c
       );
 
       const allCols = [...renamedCols, ...extraCols, ...priceColumns];
@@ -351,7 +386,7 @@ export const Petro=()=>{
         }
       });
 
-      const mergeCols = ["عرضه", "تقاضا", "نام کالا", "تولید کننده","عرضه کننده", "قیمت پایه"];
+      const mergeCols = ["عرضه", "تقاضا", "نام کالا", "تولید کننده","عرضه کننده", "قیمت پایه", "نوع تسویه"];
 
       mergeCols.forEach((col) => {
 
@@ -390,6 +425,7 @@ export const Petro=()=>{
 
       setFile1(null);
       setFile2(null);
+      setFile3(null);
 
     } catch (e) {
 
@@ -425,6 +461,12 @@ export const Petro=()=>{
         <p className="file-name">{file2 ? file2.name : "هیچ فایلی انتخاب نشده"}</p>
       </div>
 
+      <div className="file-input">
+        <label htmlFor="file3" className="custom-file-btn">فایل نوع تسویه بارگزاری شود (اختیاری)</label>
+        <input id="file3" type="file" accept=".xlsx,.xls" onChange={handleFile3}/>
+        <p className="file-name">{file3 ? file3.name : "هیچ فایلی انتخاب نشده"}</p>
+      </div>
+
       <button onClick={processFiles} disabled={loading || !file1 || !file2}>
         {loading ? "در حال پردازش..." : "دانلود اکسل مرتب‌شده"}
       </button>
@@ -433,5 +475,3 @@ export const Petro=()=>{
     </div>
   );
 }
-
-
